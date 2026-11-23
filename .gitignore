@@ -48,3 +48,14 @@ artifacts/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Dependencies
+frontend/node_modules/
+
+# Build output
+frontend/dist/
+
+# Environment files
+.env
+.env.*
+!.env.example

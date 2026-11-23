@@ -17,8 +17,13 @@ export default function StatCards({ stats }) {
         <article key={s.id} className={`stat tone-${s.tone}`}>
           <div className="stat-text">
             <div className="stat-value">{toFa(s.value)}{s.suffix}</div>
-            <div className="stat-label">{s.label}</div>
-            <div className="stat-delta"><ArrowUp size={12} /> {s.delta}</div>
+                  <div className="stat-label">{s.label}</div>
+
+                  {s.delta && (
+                      <div className="stat-delta">
+                          <ArrowUp size={12} /> {s.delta}
+                      </div>
+                  )}
           </div>
           <div className="stat-icon">{icons[s.icon]}</div>
         </article>

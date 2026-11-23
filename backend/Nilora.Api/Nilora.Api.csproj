@@ -22,5 +22,8 @@
     <ProjectReference Include="..\Nilora.Infrastructure\Nilora.Infrastructure.csproj" />
     <ProjectReference Include="..\Nilora.Intelligence\Nilora.Intelligence.csproj" />
   </ItemGroup>
-
+	<Target Name="ListCompiledControllers" AfterTargets="Build">
+		<Message Importance="high"
+				 Text="API Controller files: @(Compile)" />
+	</Target>
 </Project>

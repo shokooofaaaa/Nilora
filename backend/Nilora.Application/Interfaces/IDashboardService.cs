@@ -15,7 +15,7 @@ public interface IDashboardService
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<RatingDistributionDto>> GetRatingDistributionAsync(
-        int technicianId,
+        int userId,
         CancellationToken cancellationToken = default);
 
     Task<DashboardFeedbackListDto?> GetFeedbacksAsync(

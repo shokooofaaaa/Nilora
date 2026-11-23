@@ -87,6 +87,19 @@ namespace Nilora.Domain.Entities
             CoverImagePath = coverImagePath;
         }
 
+        public void UpdateProfileImage(string? imagePath)
+        {
+            ProfileImagePath = imagePath;
+        }
+
+        public void UpdateCoverImage(string? imagePath)
+        {
+            CoverImagePath = imagePath;
+        }
+
+
+
+
         public void Activate() => IsActive = true;
 
         public void Deactivate() => IsActive = false;

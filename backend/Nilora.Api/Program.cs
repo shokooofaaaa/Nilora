@@ -89,11 +89,22 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITechnicianService, TechnicianService>();
+builder.Services.AddScoped<IImageStorageService>(serviceProvider =>
+{
+    var environment = serviceProvider.GetRequiredService<
+        Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
+
+    var storagePath = Path.Combine(
+        environment.ContentRootPath,
+        "App_Data",
+        "uploads");
+
+    return new ImageStorageService(storagePath);
+});
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
+
     app.MapOpenApi();
 
     app.UseSwaggerUI(options =>
@@ -102,7 +113,7 @@ if (app.Environment.IsDevelopment())
             "/openapi/v1.json",
             "Nilora API v1");
     });
-}
+
 
 app.UseHttpsRedirection();
 

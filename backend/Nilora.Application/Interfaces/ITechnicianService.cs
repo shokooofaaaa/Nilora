@@ -16,5 +16,24 @@ namespace Nilora.Application.Interfaces
         Task<PublicFeedbackFormResult> GetPublicFeedbackFormAsync(
             string qrCodeToken,
             CancellationToken cancellationToken = default);
+
+        Task<TechnicianProfileResponse?> UpdateMyProfileAsync(
+    int userId,
+    UpdateTechnicianProfileRequest request,
+    CancellationToken cancellationToken = default);
+
+
+        Task<TechnicianProfileResponse?> UpdateProfileImageAsync(
+            int userId,
+            Stream fileStream,
+            string contentType,
+            CancellationToken cancellationToken = default);
+
+        Task<TechnicianProfileResponse?> UpdateCoverImageAsync(
+            int userId,
+            Stream fileStream,
+            string contentType,
+            CancellationToken cancellationToken = default);
+
     }
 }

@@ -10,8 +10,4 @@
     <ProjectReference Include="..\Nilora.Domain\Nilora.Domain.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="DTOS\Technicians\" />
-  </ItemGroup>
-
 </Project>

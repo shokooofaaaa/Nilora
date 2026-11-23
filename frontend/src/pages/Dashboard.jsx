@@ -1,65 +1,239 @@
-import { BarChart3, TrendingUp, Cpu, Trophy, Lightbulb, MessageCircle, Bell } from 'lucide-react';
+
+import { useEffect, useMemo, useState } from 'react';
+import {
+    BarChart3,
+    MessageCircle,
+    TrendingUp,
+} from 'lucide-react';
+
 import Sidebar from '../components/Sidebar.jsx';
 import Header from '../components/Header.jsx';
 import StatCards from '../components/StatCards.jsx';
 import Card from '../components/Card.jsx';
-import { RatingBars, TrendChart, Donut } from '../components/Charts.jsx';
-import { Strengths, Improvements, Reviews, Alerts } from '../components/Panels.jsx';
-import * as data from '../data/dashboardData.js';
+import { RatingBars } from '../components/Charts.jsx';
+import { Reviews } from '../components/Panels.jsx';
 
-/*
-  اتصال به بک‌اند (راهنما):
-  ۱) داده‌ی دیتا را با useState/useEffect و fetch('/api/dashboard') بگیرید
-  ۲) ساختار پاسخ API را مثل export های dashboardData.js بسازید (user, stats, ...)
-  ۳) به‌جای `data.xxx` از state استفاده کنید.
-*/
+import { useAuth } from '../context/AuthContext.jsx';
+import { dashboardApi } from '../utils/api.js';
+
+function formatDate(value) {
+    if (!value) return '';
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return '';
+
+    return new Intl.DateTimeFormat('fa-IR', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+    }).format(date);
+}
+
 export default function Dashboard() {
-  return (
-    <div className="layout">
-      {/* ===== نوار کناری (سمت راست) ===== */}
-      <Sidebar />
+    const { user, token, authLoading } = useAuth();
 
-      <main className="main">
-        {/* ===== هدر ===== */}
-        <Header user={data.user} />
+    const [overview, setOverview] = useState(null);
+    const [ratings, setRatings] = useState([]);
+    const [feedbacks, setFeedbacks] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
-        {/* ===== کارت‌های آماری ===== */}
-        <StatCards stats={data.stats} />
+    const [reloadKey, setReloadKey] = useState(0);
 
-        {/* ===== ردیف نمودارها (ترتیب از راست به چپ) ===== */}
-        <div className="row row-charts">
-          <Card title="تحلیل موضوعی نظرات" icon={<span className="ai-chip"><Cpu size={16} /></span>}>
-            <Donut data={data.topics} />
-          </Card>
-          <Card title="روند رضایت مشتریان" icon={<TrendingUp size={18} color="#d6348a" />}>
-            <TrendChart data={data.satisfactionTrend} />
-          </Card>
-          <Card title="توزیع امتیازها" icon={<BarChart3 size={18} color="#b0489a" />}>
-            <RatingBars data={data.ratingDistribution} />
-          </Card>
+    useEffect(() => {
+        if (authLoading) return;
+
+        if (!token) {
+            setLoading(false);
+            setError('برای مشاهده داشبورد ابتدا وارد حساب کاربری شوید.');
+            return;
+        }
+
+        let cancelled = false;
+
+        async function loadDashboard() {
+            setLoading(true);
+            setError('');
+
+            try {
+                const [overviewResult, ratingsResult, feedbacksResult] =
+                    await Promise.all([
+                        dashboardApi.getOverview(token),
+                        dashboardApi.getRatings(token),
+                        dashboardApi.getFeedbacks(token, 1, 10),
+                    ]);
+
+                if (cancelled) return;
+
+                setOverview(overviewResult);
+                setRatings(ratingsResult ?? []);
+                setFeedbacks(feedbacksResult?.items ?? []);
+            } catch (err) {
+                if (!cancelled) {
+                    setError(
+                        err.message || 'دریافت اطلاعات داشبورد با خطا مواجه شد.'
+                    );
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        loadDashboard();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [token, authLoading, reloadKey]);
+
+    const userName = useMemo(() => {
+        if (!user) return 'کاربر';
+
+        return `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim()
+            || 'کاربر';
+    }, [user]);
+
+    const headerUser = {
+        name: userName,
+        role: 'ناخن‌کار حرفه‌ای',
+        avatar: '',
+        notifications: 0,
+    };
+
+    const stats = useMemo(() => {
+        if (!overview) return [];
+
+        return [
+            {
+                id: 'approved',
+                label: 'بازخوردهای تأییدشده',
+                value: overview.approvedFeedbacks,
+                suffix: '',
+                tone: 'orange',
+                icon: 'heart',
+            },
+            {
+                id: 'pending',
+                label: 'بازخوردهای در انتظار',
+                value: overview.pendingFeedbacks,
+                suffix: '',
+                tone: 'green',
+                icon: 'check',
+            },
+            {
+                id: 'count',
+                label: 'تعداد کل نظرات',
+                value: overview.totalFeedbacks,
+                suffix: '',
+                tone: 'purple',
+                icon: 'chat',
+            },
+            {
+                id: 'avg',
+                label: 'میانگین امتیاز شما',
+                value: Number(overview.averageRating).toFixed(2),
+                suffix: ' از ۵',
+                tone: 'pink',
+                icon: 'star',
+            },
+        ];
+    }, [overview]);
+
+    const ratingDistribution = useMemo(() => {
+        const total = ratings.reduce(
+            (sum, item) => sum + item.count,
+            0
+        );
+
+        return [1, 2, 3, 4, 5].map((stars) => {
+            const item = ratings.find(
+                (rating) => rating.rating === stars
+            );
+
+            const count = item?.count ?? 0;
+
+            return {
+                stars,
+                percent: total > 0
+                    ? Math.round((count / total) * 100)
+                    : 0,
+            };
+        });
+    }, [ratings]);
+
+    const reviewItems = useMemo(() => {
+        return feedbacks.map((item) => ({
+            id: item.id,
+            rating: item.rating,
+            text: item.comment?.trim() || 'این بازخورد متن ندارد.',
+            emoji: '',
+            time: formatDate(item.createdAt),
+        }));
+    }, [feedbacks]);
+
+    return (
+        <div className="layout">
+            <Sidebar />
+
+            <main className="main">
+                <Header user={headerUser} />
+
+                {loading ? (
+                    <p role="status">
+                        در حال دریافت اطلاعات داشبورد...
+                    </p>
+                ) : error ? (
+                    <div role="alert">
+                        <p>{error}</p>
+
+                        <button
+                            type="button"
+                            onClick={() => setReloadKey((key) => key + 1)}
+                        >
+                            تلاش مجدد
+                        </button>
+                    </div>
+                ) : overview ? (
+                    <>
+                        <StatCards stats={stats} />
+
+                        <p>
+                            درصد بازخوردهای مثبت:
+                            {' '}
+                            {overview.positiveFeedbackPercentage}٪
+                        </p>
+
+                        <div className="row row-charts">
+                            <Card
+                                title="توزیع امتیازها"
+                                icon={
+                                    <BarChart3 size={18} color="#b0489a" />
+                                }
+                            >
+                                <RatingBars data={ratingDistribution} />
+                            </Card>
+                        </div>
+
+                        <div className="row row-bottom">
+                            <Card
+                                title="آخرین نظرات مشتریان"
+                                icon={
+                                    <MessageCircle size={20} color="#8a5ac8" />
+                                }
+                                className="card-reviews"
+                            >
+                                {reviewItems.length > 0 ? (
+                                    <Reviews items={reviewItems} />
+                                ) : (
+                                    <p>هنوز بازخوردی برای نمایش ثبت نشده است.</p>
+                                )}
+                            </Card>
+                        </div>
+                    </>
+                ) : null}
+            </main>
         </div>
-
-        {/* ===== ردیف پایین ===== */}
-        <div className="row row-bottom">
-          <Card title="هشدارهای مهم" icon={<Bell size={20} color="#b0306f" />} className="card-alerts">
-            <Alerts items={data.alerts} onAction={(a) => console.log('alert action:', a.id)} />
-          </Card>
-
-          <Card title="آخرین نظرات مشتریان" icon={<MessageCircle size={20} color="#8a5ac8" />} className="card-reviews">
-            <Reviews items={data.reviews} />
-            <a href="#" className="see-all" onClick={(e) => e.preventDefault()}>مشاهده همه ←</a>
-          </Card>
-
-          <div className="stack">
-            <Card title="نقاط قوت شما" icon={<Trophy size={20} color="#c9962b" />}>
-              <Strengths items={data.strengths} />
-            </Card>
-            <Card title="زمینه‌های نیازمند بهبود" icon={<Lightbulb size={20} color="#f0a030" />} className="card-improve">
-              <Improvements items={data.improvements} />
-            </Card>
-          </div>
-        </div>
-      </main>
-    </div>
-  );
+    );
 }

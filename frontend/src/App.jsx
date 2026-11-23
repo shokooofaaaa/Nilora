@@ -2,7 +2,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute.jsx';
-
+import Profile from './pages/Profile.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
@@ -32,9 +32,12 @@ export default function App() {
 
                     <Route
                         path="/profile"
-                        element={<ProtectedRoute><PlaceholderPage title="پروفایل من" /></ProtectedRoute>}
+                        element={
+                            <ProtectedRoute>
+                                <Profile />
+                            </ProtectedRoute>
+                        }
                     />
-
                     <Route
                         path="/portfolio"
                         element={<ProtectedRoute><PlaceholderPage title="نمونه‌کارها" /></ProtectedRoute>}

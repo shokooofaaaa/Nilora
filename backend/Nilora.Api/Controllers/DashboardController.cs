@@ -138,15 +138,18 @@ public class DashboardController : ControllerBase
 
 
     [HttpGet("ratings")]
+    [Authorize(Roles = "Technician")]
     public async Task<IActionResult> GetRatingDistribution(
-        [FromQuery] int technicianId,
         CancellationToken cancellationToken)
     {
-        if (technicianId <= 0)
-            return BadRequest("Invalid technician ID.");
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+
+        if (userIdClaim is null ||
+            !int.TryParse(userIdClaim.Value, out var userId))
+            return Unauthorized();
 
         var result = await _dashboardService.GetRatingDistributionAsync(
-            technicianId,
+            userId,
             cancellationToken);
 
         return Ok(result);

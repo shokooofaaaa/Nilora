@@ -37,11 +37,109 @@ namespace Nilora.Infrastructure.Services
             StringComparer.OrdinalIgnoreCase);
 
         private readonly NiloraDbContext _context;
+        private readonly IImageStorageService _imageStorageService;
 
-        public TechnicianService(NiloraDbContext context)
+        public TechnicianService(
+            NiloraDbContext context,
+            IImageStorageService imageStorageService)
         {
             _context = context;
+            _imageStorageService = imageStorageService;
         }
+
+
+        public async Task<TechnicianProfileResponse?> UpdateProfileImageAsync(
+            int userId,
+            Stream fileStream,
+            string contentType,
+            CancellationToken cancellationToken = default)
+        {
+            var technician = await _context.Technicians
+                .FirstOrDefaultAsync(
+                    x => x.UserId == userId,
+                    cancellationToken);
+
+            if (technician is null)
+                return null;
+
+            var oldImagePath = technician.ProfileImagePath;
+
+            var newImagePath = await _imageStorageService.SaveProfileImageAsync(
+                fileStream,
+                contentType,
+                cancellationToken);
+
+            try
+            {
+                technician.UpdateProfileImage(newImagePath);
+
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch
+            {
+                await _imageStorageService.DeleteImageAsync(
+                    newImagePath,
+                    CancellationToken.None);
+
+                throw;
+            }
+
+            if (!string.IsNullOrWhiteSpace(oldImagePath))
+            {
+                await _imageStorageService.DeleteImageAsync(
+                    oldImagePath,
+                    cancellationToken);
+            }
+
+            return await GetCurrentTechnicianAsync(userId, cancellationToken);
+        }
+
+        public async Task<TechnicianProfileResponse?> UpdateCoverImageAsync(
+            int userId,
+            Stream fileStream,
+            string contentType,
+            CancellationToken cancellationToken = default)
+        {
+            var technician = await _context.Technicians
+                .FirstOrDefaultAsync(
+                    x => x.UserId == userId,
+                    cancellationToken);
+
+            if (technician is null)
+                return null;
+
+            var oldImagePath = technician.CoverImagePath;
+
+            var newImagePath = await _imageStorageService.SaveCoverImageAsync(
+                fileStream,
+                contentType,
+                cancellationToken);
+
+            try
+            {
+                technician.UpdateCoverImage(newImagePath);
+
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch
+            {
+                await _imageStorageService.DeleteImageAsync(
+                    newImagePath,
+                    CancellationToken.None);
+
+                throw;
+            }
+
+            if (!string.IsNullOrWhiteSpace(oldImagePath))
+            {
+                await _imageStorageService.DeleteImageAsync(
+                    oldImagePath,
+                    cancellationToken);
+            }
+
+            return await GetCurrentTechnicianAsync(userId, cancellationToken);
+        }
+
 
         public async Task<TechnicianProfileResponse?> GetCurrentTechnicianAsync(
             int userId,
@@ -75,7 +173,83 @@ namespace Nilora.Infrastructure.Services
                     .ToList()
             };
         }
+        public async Task<TechnicianProfileResponse?> UpdateMyProfileAsync(
+    int userId,
+    UpdateTechnicianProfileRequest request,
+    CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
 
+            var technician = await _context.Technicians
+                .Include(x => x.Skills)
+                .ThenInclude(x => x.Skill)
+                .FirstOrDefaultAsync(
+                    x => x.UserId == userId,
+                    cancellationToken);
+
+            if (technician is null)
+                return null;
+            // بررسی تکراری نبودن شناسه مهارت‌ها
+            if (request.SkillIds.Count != request.SkillIds.Distinct().Count())
+                throw new ArgumentException("مهارت تکراری در درخواست وجود دارد.");
+
+            // بررسی معتبر بودن شناسه‌ها
+            if (request.SkillIds.Any(id => id <= 0))
+                throw new ArgumentException("شناسه مهارت نامعتبر است.");
+
+            // دریافت مهارت‌های فعال از دیتابیس
+            var selectedSkillIds = await _context.Skills
+                .Where(skill =>
+                    request.SkillIds.Contains(skill.Id) &&
+                    skill.IsActive)
+                .Select(skill => skill.Id)
+                .ToListAsync(cancellationToken);
+
+            // بررسی وجود تمام مهارت‌های انتخاب‌شده
+            if (selectedSkillIds.Count != request.SkillIds.Count)
+                throw new ArgumentException("یک یا چند مهارت انتخاب‌شده معتبر یا فعال نیستند.");
+            // مهارت‌های فعلی تکنسین
+            var currentSkillIds = technician.Skills
+                .Select(skill => skill.SkillId)
+                .ToList();
+
+            // حذف مهارت‌هایی که دیگر انتخاب نشده‌اند
+            var skillsToRemove = currentSkillIds
+                .Except(request.SkillIds)
+                .ToList();
+
+            foreach (var skillId in skillsToRemove)
+            {
+                technician.RemoveSkill(skillId);
+            }
+
+            // اضافه کردن مهارت‌های جدید
+            var skillsToAdd = request.SkillIds
+                .Except(currentSkillIds)
+                .ToList();
+
+            foreach (var skillId in skillsToAdd)
+            {
+                technician.AddSkill(skillId);
+            }
+
+
+            technician.ChangeName(
+                request.FirstName,
+                request.LastName);
+
+            technician.UpdateProfile(
+                request.Bio,
+                request.Address,
+                technician.ProfileImagePath,
+                technician.CoverImagePath);
+
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return await GetCurrentTechnicianAsync(
+                userId,
+                cancellationToken);
+        }
         /// <summary>
         /// دریافت پروفایل عمومی تکنسین بر اساس توکن QR (API 06).
         /// </summary>
@@ -446,5 +620,7 @@ namespace Nilora.Infrastructure.Services
                 ApprovedFeedbackCount = approvedFeedbackCount
             };
         }
+
+      
     }
 }

@@ -72,13 +72,24 @@ public class DashboardService : IDashboardService
     }
 
     public async Task<IReadOnlyList<RatingDistributionDto>>
-        GetRatingDistributionAsync(
-            int technicianId,
-            CancellationToken cancellationToken = default)
+     GetRatingDistributionAsync(
+         int userId,
+         CancellationToken cancellationToken = default)
     {
+        var technicianId = await _context.Technicians
+            .AsNoTracking()
+            .Where(t => t.UserId == userId)
+            .Select(t => (int?)t.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (technicianId is null)
+            return [];
+
         var distribution = await _context.Feedbacks
+            .AsNoTracking()
             .Where(r =>
-                r.TechnicianId == technicianId &&
+                r.TechnicianId == technicianId.Value &&
+                !r.IsDeleted &&
                 r.Status == ReviewStatus.Approved)
             .GroupBy(r => r.Rating)
             .Select(g => new
@@ -100,7 +111,6 @@ public class DashboardService : IDashboardService
             })
             .ToList();
     }
-
     public async Task<DashboardFeedbackListDto?> GetFeedbacksAsync(
         int userId,
         int page,

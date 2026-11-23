@@ -221,6 +221,64 @@ namespace Nilora.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("CK_Skills_DisplayOrder", "[DisplayOrder] >= 0");
                         });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            Title = "مانیکور"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            Title = "پدیکور"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            DisplayOrder = 3,
+                            IsActive = true,
+                            Title = "ژلیش"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            DisplayOrder = 4,
+                            IsActive = true,
+                            Title = "کاشت ناخن"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            DisplayOrder = 5,
+                            IsActive = true,
+                            Title = "ترمیم ناخن"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            DisplayOrder = 6,
+                            IsActive = true,
+                            Title = "طراحی ناخن"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            DisplayOrder = 7,
+                            IsActive = true,
+                            Title = "ریموو"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            DisplayOrder = 8,
+                            IsActive = true,
+                            Title = "لمینت ناخن"
+                        });
                 });
 
             modelBuilder.Entity("Nilora.Domain.Entities.Technician", b =>

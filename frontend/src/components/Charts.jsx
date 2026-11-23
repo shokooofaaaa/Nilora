@@ -2,20 +2,65 @@ import { toFa } from '../utils/format';
 
 // ---------- نمودار ستونی توزیع امتیازها ----------
 // ستاره ۱ سمت چپ و ستاره ۵ سمت راست است (مثل طرح)
+
+// ---------- نمودار ستونی توزیع امتیازها ----------
+
 export function RatingBars({ data }) {
-  const max = Math.max(...data.map((d) => d.percent));
-  return (
-    <div className="bars" dir="ltr">
-      {data.map((d, i) => (
-        <div className="bar-col" key={d.stars}>
-          <span className="bar-percent">{toFa(d.percent)}٪</span>
-          <div className="bar" style={{ height: `${(d.percent / max) * 78}%`, opacity: 0.45 + i * 0.14 }} />
-          <span className="bar-label" dir="rtl">{toFa(d.stars)} ستاره</span>
+    const hasData = data.some((d) => d.percent > 0);
+    const max = Math.max(...data.map((d) => d.percent), 0);
+
+    if (!hasData) {
+        return (
+            <div
+                style={{
+                    minHeight: '230px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    textAlign: 'center',
+                    padding: '20px',
+                    color: '#9b7890',
+                    lineHeight: 2,
+                }}
+            >
+                <div>
+                    <div style={{ fontSize: '32px', marginBottom: '8px' }}>
+                        ☆
+                    </div>
+                    <p>
+                        با ثبت اولین بازخورد مشتری،
+                        <br />
+                        نمودار توزیع امتیازها اینجا نمایش داده می‌شود.
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="bars" dir="ltr">
+            {data.map((d, i) => (
+                <div className="bar-col" key={d.stars}>
+                    <span className="bar-percent">{toFa(d.percent)}٪</span>
+
+                    <div
+                        className="bar"
+                        style={{
+                            height: `${(d.percent / max) * 78}%`,
+                            opacity: 0.45 + i * 0.14,
+                        }}
+                    />
+
+                    <span className="bar-label" dir="rtl">
+                        {toFa(d.stars)} ستاره
+                    </span>
+                </div>
+            ))}
         </div>
-      ))}
-    </div>
-  );
+    );
 }
+
+
 
 // ---------- نمودار خطی روند رضایت (SVG خالص، بدون کتابخانه) ----------
 export function TrendChart({ data, min = 3, max = 5 }) {

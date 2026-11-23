@@ -1,15 +1,23 @@
 // JavaScript source code
 
 
+
 import { API_BASE_URL } from '../config.js';
 
 async function request(endpoint, options = {}) {
     const { token, ...fetchOptions } = options;
 
     const headers = {
-        'Content-Type': 'application/json',
         ...fetchOptions.headers,
     };
+
+    // برای FormData نباید Content-Type را دستی تنظیم کنیم.
+    // مرورگر خودش multipart/form-data و boundary را اضافه می‌کند.
+    const isFormData = fetchOptions.body instanceof FormData;
+
+    if (!isFormData && fetchOptions.body !== undefined) {
+        headers['Content-Type'] ??= 'application/json';
+    }
 
     if (token) {
         headers.Authorization = `Bearer ${token}`;
@@ -72,4 +80,81 @@ export const authApi = {
             method: 'GET',
             token,
         }),
+};
+
+export const dashboardApi = {
+    getOverview: (token) =>
+        request('/api/dashboard/overview', {
+            method: 'GET',
+            token,
+        }),
+
+    getFeedbacks: (token, page = 1, pageSize = 10, status = null) => {
+        const params = new URLSearchParams({
+            page: String(page),
+            pageSize: String(pageSize),
+        });
+
+        if (status) {
+            params.set('status', status);
+        }
+
+        return request(`/api/dashboard/feedbacks?${params.toString()}`, {
+            method: 'GET',
+            token,
+        });
+    },
+
+    getFeedbackDetail: (token, id) =>
+        request(`/api/dashboard/feedbacks/${id}`, {
+            method: 'GET',
+            token,
+        }),
+
+    getRatings: (token) =>
+        request('/api/dashboard/ratings', {
+            method: 'GET',
+            token,
+        }),
+};
+
+export const technicianProfileApi = {
+    // دریافت پروفایل تکنسین
+    getMe: (token) =>
+        request('/api/technicians/me', {
+            method: 'GET',
+            token,
+        }),
+
+    // ویرایش اطلاعات پروفایل
+    updateMe: (token, profileData) =>
+        request('/api/technicians/me', {
+            method: 'PUT',
+            token,
+            body: JSON.stringify(profileData),
+        }),
+
+    // آپلود تصویر پروفایل
+    uploadProfileImage: (token, file) => {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        return request('/api/technicians/me/profile-image', {
+            method: 'POST',
+            token,
+            body: formData,
+        });
+    },
+
+    // آپلود تصویر کاور
+    uploadCoverImage: (token, file) => {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        return request('/api/technicians/me/cover-image', {
+            method: 'POST',
+            token,
+            body: formData,
+        });
+    },
 };

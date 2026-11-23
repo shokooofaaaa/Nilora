@@ -1,8 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Nilora.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Nilora.Infrastructure.Persistence
 {
@@ -27,8 +24,13 @@ namespace Nilora.Infrastructure.Persistence
         {
             base.OnModelCreating(modelBuilder);
 
+            //modelBuilder.ApplyConfigurationsFromAssembly(
+            //    typeof(NiloraDbContext).Assembly);
             modelBuilder.ApplyConfigurationsFromAssembly(
-                typeof(NiloraDbContext).Assembly);
+    typeof(NiloraDbContext).Assembly);
+
+         
+ 
         }
     }
 }
